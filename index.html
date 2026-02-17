@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ELITEEVENTS | Premium Event Management Cameroon</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Home Page Gallery Styling */
+        .prototype-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            padding: 20px 0;
+        }
+        .card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+            cursor: pointer;
+            border-bottom: 4px solid var(--accent);
+        }
+        .card:hover { transform: translateY(-10px); }
+        .card img { width: 100%; height: 200px; object-fit: cover; }
+        .card-content { padding: 15px; }
+        
+        /* Modal Detail Styling */
+        .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
+        .detail-item { font-size: 0.9rem; color: #555; }
+        .detail-item strong { color: var(--primary); }
+    </style>
+</head>
+<body>
+    <nav style="background:var(--primary); padding:1rem; display:flex; justify-content:space-between; align-items:center; color:white; position: sticky; top: 0; z-index: 1000;">
+    <div class="logo" style="font-weight:bold; font-size:1.5rem; color:var(--accent);">ELITEEVENTS</div>
+    <ul style="display:flex; list-style:none; gap:20px; margin:0; padding:0;">
+        <li><a href="index.html" style="color:white; text-decoration:none;">Home</a></li>
+        <li><a href="calendar.html" style="color:white; text-decoration:none;">Calendar</a></li>
+        <li><a href="details.html" style="color:white; text-decoration:none;">Details</a></li>
+        <li><a href="book.html" style="color:white; text-decoration:none; font-weight:bold; color:var(--accent);">Book Now</a></li>
+        <li><a href="contact.html" style="color:white; text-decoration:none;">Contact</a></li>
+    </ul>
+    
+</nav>
+
+    <header style="background: linear-gradient(rgba(0,77,77,0.8), rgba(0,77,77,0.8)), url('https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=1200'); background-size: cover; color: white; padding: 100px 20px; text-align: center;">
+        <h1>Luxury Event Planning in Cameroon</h1>
+        <p>Specializing in Weddings, Conferences, and Workshops</p>
+    </header>
+
+    <section class="container">
+        <h2 style="text-align:center; color:var(--primary); margin: 40px 0;">Our Event Prototypes</h2>
+        <div class="prototype-grid" id="gallery">
+            </div>
+    </section>
+
+    <div id="eventModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        // All 35 Events synchronized across the platform
+        const prototypes = [
+            // Conferences (15 events)
+            { n: "Tech Strategy Conference", c: "Conference", l: "Krystal Hotel", o: "African Tech Hub", a: 1500, p: "Annual IT & AI Summit featuring industry leaders discussing digital transformation.", img: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=500" },
+            { n: "Business Networking Summit", c: "Conference", l: "Hilton Douala", o: "Business Forum", a: 800, p: "Professional Development conference for entrepreneurs and business executives.", img: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=500" },
+            { n: "Digital Innovation Conference", c: "Conference", l: "GICAM Hall", o: "Tech Innovation Hub", a: 1200, p: "Digital Transformation conference exploring latest technologies and industry trends.", img: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=500" },
+            { n: "Corporate Leadership Summit", c: "Conference", l: "Yaoundé Palace", o: "Leadership Institute", a: 450, p: "Executive Coaching for corporate leaders on high-performance management.", img: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=500" },
+            { n: "Environmental Conference", c: "Conference", l: "Green Center", o: "Eco Ministry", a: 950, p: "Climate Action and sustainable environmental practices conference.", img: "c:\Users\Administrator\Desktop\JULIE F5\istockphoto-2019990812-612x612 (1).jpg" },
+            { n: "Healthcare Summit", c: "Conference", l: "Medical Plaza", o: "Health Association", a: 700, p: "Medical Innovation summit showcasing advances in healthcare technology.", img: "c:\Users\Administrator\Desktop\JULIE F5\istockphoto-1068325316-612x612.jpg" },
+            { n: "Educational Forum", c: "Conference", l: "University Hall", o: "EdTech Cameroon", a: 600, p: "Learning Innovation forum featuring educational technology and modern pedagogy.", img: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=500" },
+            { n: "Financial Conference", c: "Conference", l: "Banking Hall", o: "Finance Council", a: 1100, p: "Investment Strategies conference discussing financial markets and wealth management.", img: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=500" },
+            { n: "Technology Expo", c: "Conference", l: "Convention Center", o: "Tech Association", a: 2000, p: "Latest Innovations expo showcasing cutting-edge technology solutions.", img: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=500" },
+            { n: "Marketing Masterclass", c: "Conference", l: "Business Hub", o: "Marketing Guild", a: 500, p: "Brand Strategies conference for digital marketers and business promoters.", img: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=500" },
+            { n: "Agricultural Summit", c: "Conference", l: "Trade Center", o: "Agricultural Board", a: 1300, p: "Modern Farming conference discussing sustainable agricultural practices.", img: "https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=500" },
+            { n: "Tourism Conference", c: "Conference", l: "Resort Hotel", o: "Tourism Bureau", a: 750, p: "Travel Innovation conference exploring tourism development in Cameroon.", img: "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=500" },
+            { n: "Annual Tech Conference", c: "Conference", l: "Krystal Hotel", o: "Tech Hub Africa", a: 1800, p: "Year-End Tech Review featuring annual innovation awards and networking.", img: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=500" },
+            { n: "Industry Summit", c: "Conference", l: "Douala Port", o: "Industrial Board", a: 900, p: "Trade & Commerce summit discussing industrial growth and export opportunities.", img: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=500" },
+            { n: "End Year Business Forum", c: "Conference", l: "Grand Hotel", o: "Chamber of Commerce", a: 650, p: "Year Review conference discussing business achievements and future strategies.", img: "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=500" },
+
+            // Weddings (7 events)
+            { n: "Valentine Palace Wedding", c: "Wedding", l: "Akwa Palace", o: "Mbang Family", a: 600, p: "Grand Celebration of Union featuring traditional Sawa rites and modern luxury catering.", img: "https://images.unsplash.com/photo-1519741497674-611481863552?w=500" },
+            { n: "Spring Romance Wedding", c: "Wedding", l: "Japoma Estate", o: "Tandoh Family", a: 500, p: "Traditional Ceremony celebrating love and unity in springtime elegance.", img: "https://images.unsplash.com/photo-1510076857177-7470076d4098?w=500" },
+            { n: "Summer Celebration Wedding", c: "Wedding", l: "Beach Resort", o: "Asaa Dynasty", a: 700, p: "Beach Reception with ocean views featuring modern and traditional elements.", img: "https://images.unsplash.com/photo-1523438885200-e635ba2c371e?w=500" },
+            { n: "Grand Highland Wedding", c: "Wedding", l: "Mountain Villa", o: "Ngwi Family", a: 450, p: "Mountain Celebration offering breathtaking views and intimate gatherings.", img: "c:\Users\Administrator\Desktop\JULIE F5\istockphoto-880347062-612x612.jpg" },
+            { n: "Autumn Union Wedding", c: "Wedding", l: "Garden Estate", o: "Tita Family", a: 550, p: "Garden Reception showcasing floral architecture and autumn aesthetics.", img: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=500" },
+            { n: "Royal Festival Wedding", c: "Wedding", l: "Palace Grounds", o: "Chiefs Court", a: 1200, p: "Royal Ceremony celebrating cultural heritage with grand celebrations.", img: "https://images.unsplash.com/photo-1519741497674-611481863552?w=500" },
+            { n: "Royal Sawa Wedding", c: "Wedding", l: "Japoma Estate", o: "Ngando Dynasty", a: 800, p: "Traditional Sawa Rituals showcasing coastal Cameroon's cultural richness.", img: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=500" },
+
+            // Workshops (10 events)
+            { n: "Web Development Workshop", c: "Workshop", l: "Tech Center", o: "Coding Academy", a: 80, p: "HTML, CSS & JavaScript training for aspiring web developers.", img: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=500" },
+            { n: "Digital Photography Workshop", c: "Workshop", l: "Art Studio", o: "Photo Club", a: 60, p: "Professional Photography techniques and digital image editing masterclass.", img: "https://images.unsplash.com/photo-1502920917128-1aa500764cbd?w=500" },
+            { n: "Digital Marketing Workshop", c: "Workshop", l: "Bonanjo Center", o: "Elite Media Group", a: 150, p: "Social Media Masterclass covering platforms, strategies, and analytics.", img: "https://images.unsplash.com/photo-1515187029135-18ee286d815b?w=500" },
+            { n: "Entrepreneurship Workshop", c: "Workshop", l: "Business Hub", o: "Start-up Zone", a: 120, p: "Building Your Business with practical entrepreneurship and management skills.", img: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=500" },
+            { n: "Graphic Design Workshop", c: "Workshop", l: "Creative Studio", o: "Design Academy", a: 100, p: "UI/UX Design principles for creating user-centered digital experiences.", img: "https://images.unsplash.com/photo-1561070791-2526d30994b5?w=500" },
+            { n: "Data Science Workshop", c: "Workshop", l: "Tech Institute", o: "AI Labs", a: 90, p: "Machine Learning Basics covering Python, algorithms, and AI applications.", img: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=500" },
+            { n: "Content Writing Workshop", c: "Workshop", l: "Media Hub", o: "Writers Guild", a: 75, p: "Professional Writing techniques for blogs, social media, and corporate content.", img: "c:\Users\Administrator\Desktop\JULIE F5\istockphoto-1388431044-612x612.jpg" },
+            { n: "SEO & Analytics Workshop", c: "Workshop", l: "Digital Center", o: "Digital Marketing Pro", a: 110, p: "Search Engine Optimization and Google Analytics for digital marketers.", img: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=500" },
+            { n: "Mobile App Development", c: "Workshop", l: "Tech Park", o: "App Developers", a: 95, p: "iOS & Android Development covering frameworks and deployment.", img: "c:\Users\Administrator\Desktop\JULIE F5\istockphoto-1204560774-612x612.jpg" },
+            { n: "Cloud Computing Workshop", c: "Workshop", l: "Cloud Center", o: "Cloud Services", a: 85, p: "AWS & Azure Basics for cloud infrastructure and DevOps.", img: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=500" },
+
+            // Sports (3 events)
+            { n: "Elite City Marathon", c: "Sports", l: "Bonapriso Stadium", o: "Min. of Sports", a: 3000, p: "National Athletics Race featuring competitive running for all skill levels.", img: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=500" },
+            { n: "International Football Tournament", c: "Sports", l: "Olembe Stadium", o: "FECAFOOT", a: 25000, p: "African Championship Qualifier featuring top national football teams.", img: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=500" },
+            { n: "End Year Sports Festival", c: "Sports", l: "Yaounde Sports Complex", o: "Sports Authority", a: 5000, p: "Multi-Sport Celebration featuring athletics, basketball, volleyball and more.", img: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=500" }
+        ];
+
+        function renderGallery() {
+            const gallery = document.getElementById('gallery');
+            gallery.innerHTML = prototypes.map((p, idx) => `
+                <div class="card" onclick="openDetails(${idx})">
+                    <img src="${p.img}" alt="${p.n}">
+                    <div class="card-content">
+                        <span style="color:var(--accent); font-size:0.8rem; font-weight:bold;">${p.c.toUpperCase()}</span>
+                        <h3 style="margin:5px 0; color:var(--primary);">${p.n}</h3>
+                        <p style="font-size:0.9rem; color:#666;">📍 ${p.l}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openDetails(idx) {
+            const p = prototypes[idx];
+            const modal = document.getElementById('eventModal');
+            document.getElementById('modal-body').innerHTML = `
+                <h2 style="color:var(--primary);">${p.n}</h2>
+                <div class="details-grid">
+                    <div class="detail-item"><strong>Category:</strong> ${p.c}</div>
+                    <div class="detail-item"><strong>Location:</strong> ${p.l}</div>
+                    <div class="detail-item"><strong>Event Owner:</strong> ${p.o}</div>
+                    <div class="detail-item"><strong>Attendees:</strong> ${p.a}</div>
+                </div>
+                <p><strong>Purpose:</strong> ${p.p}</p>
+                <div style="margin-top:20px; display:flex; gap:10px;">
+                    <a href="book.html?event=${encodeURIComponent(p.n)}" class="btn" style="flex:1; text-align:center;">Book This Event Style</a>
+                    <button class="btn" style="flex:1; background:#333;" onclick="closeModal()">Close</button>
+                </div>
+            `;
+            modal.style.display = "block";
+        }
+
+        function closeModal() { document.getElementById('eventModal').style.display = "none"; }
+        window.onclick = (e) => { if(e.target == document.getElementById('eventModal')) closeModal(); }
+        window.onload = renderGallery;
+    </script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>2026 Event Calendar | ELITEEVENTS</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* CSS RESET: Fixes superimposing and layout */
+        .calendar-grid-full {
+            display: grid !important;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important;
+            gap: 25px !important;
+            margin-top: 30px;
+        }
+
+        .month-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            border-top: 4px solid #004d4d;
+        }
+
+        .days-grid {
+            display: grid !important;
+            grid-template-columns: repeat(7, 1fr) !important;
+            gap: 5px;
+            text-align: center;
+        }
+
+        .day {
+            aspect-ratio: 1/1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            background: #f8f9fa;
+        }
+
+        /* Specific Category Colors for the Dots */
+        .cat-wed { background: #ff4757 !important; color: white; } /* Wedding */
+        .cat-con { background: #2f3542 !important; color: white; } /* Conference */
+        .cat-wor { background: #2ed573 !important; color: white; } /* Workshop */
+        .cat-spo { background: #ffa502 !important; color: white; } /* Sports */
+
+        .dimmed { opacity: 0.1; filter: grayscale(1); pointer-events: none; }
+        .empty { background: transparent; }
+
+        /* Upcoming List Row Styling */
+        .event-detail-card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 8px solid #d4af37;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="logo">ELITEEVENTS</div>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="calendar.html">Calendar</a></li>
+            <li><a href="book.html">Book</a></li>
+            <li><a href="contact.html">Contact</a></li>
+
+        </ul>
+    </div>
+    </nav>
+
+    <div class="container">
+        <section class="countdown-section" style="background:#004d4d; color:white; padding:30px; border-radius:15px; text-align:center; margin-bottom:30px;">
+            <h3 id="next-event-title">Next Upcoming Event</h3>
+            <div id="timer" style="display:flex; justify-content:center; gap:15px; font-size:1.8rem; font-weight:bold; color:#d4af37;">
+                <span id="days">00</span>d <span id="hours">00</span>h <span id="minutes">00</span>m <span id="seconds">00</span>s
+            </div>
+        </section>
+    </nav>
+
+        <div class="filter-bar" style="background:white; padding:20px; border-radius:10px; display:flex; gap:15px; margin-bottom:30px; box-shadow:0 4px 10px rgba(0,0,0,0.05); flex-wrap:wrap;">
+            <label for="locSearch" style="display:none;">Filter by Location</label>
+            <input type="text" id="locSearch" placeholder="Filter by Location..." onkeyup="applyFilters()" aria-label="Filter by Location" style="flex:1; min-width:200px; padding:12px; border:1px solid #ddd; border-radius:8px;">
+            <label for="dateSearch" style="display:none;">Filter by Date</label>
+            <input type="date" id="dateSearch" onchange="applyFilters()" aria-label="Filter by Date" style="flex:1; min-width:200px; padding:12px; border:1px solid #ddd; border-radius:8px;">
+            <label for="catSearch" style="display:none;">Filter by Category</label>
+            <select id="catSearch" onchange="applyFilters()" aria-label="Filter by Category" style="flex:1; min-width:200px; padding:12px; border:1px solid #ddd; border-radius:8px;">
+                <option value="all">All Categories</option>
+                <option value="Wedding">Weddings</option>
+                <option value="Conference">Conferences</option>
+                <option value="Workshop">Workshops</option>
+                <option value="Sports">Sports</option>
+            </select>
+        </div>
+
+        <div id="calendar-view" class="calendar-grid-full"></div>
+
+        <div id="results-list" style="margin-top:50px;">
+            <h2 style="color:#004d4d; border-bottom:3px solid #d4af37; padding-bottom:10px; margin-bottom:25px;">Upcoming Event Details</h2>
+            <div id="results-container"></div>
+        </div>
+    </div>
+
+    <div id="calModal" class="modal" style="display: none; position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
+        <div class="modal-content" style="background-color: white; margin: 5% auto; padding: 30px; border-radius: 15px; width: 80%; max-width: 600px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); max-height: 85vh; overflow-y: auto;"><span class="close" onclick="closeModal()" style="color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; line-height: 20px;">&times;</span><div id="modal-data"></div></div>
+    </div>
+
+    <script>
+        // Data containing the detailed events
+        const events = [
+            // Conferences (15 events distributed throughout the year)
+            { d: "2026-01-15", n: "Tech Strategy Conference", c: "Conference", l: "Krystal Hotel", o: "African Tech Hub", p: "Annual IT & AI Summit", a: 1500, img: "https://images.unsplash.com/photo-1540575861501-7ce0e220beff?w=600" },
+            { d: "2026-02-08", n: "Business Networking Summit", c: "Conference", l: "Hilton Douala", o: "Business Forum", p: "Professional Development", a: 800, img: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=600" },
+            { d: "2026-03-05", n: "Digital Innovation Conference", c: "Conference", l: "GICAM Hall", o: "Tech Innovation Hub", p: "Digital Transformation", a: 1200, img: "https://images.unsplash.com/photo-1540575861501-7ce0e220beff?w=600" },
+            { d: "2026-03-25", n: "Corporate Leadership Summit", c: "Conference", l: "Yaoundé Palace", o: "Leadership Institute", p: "Executive Coaching", a: 450, img: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=600" },
+            { d: "2026-04-18", n: "Environmental Conference", c: "Conference", l: "Green Center", o: "Eco Ministry", p: "Climate Action", a: 950, img: "https://images.unsplash.com/photo-1556075798-4825dfaaf498?w=600" },
+            { d: "2026-05-12", n: "Healthcare Summit", c: "Conference", l: "Medical Plaza", o: "Health Association", p: "Medical Innovation", a: 700, img: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=600" },
+            { d: "2026-06-08", n: "Educational Forum", c: "Conference", l: "University Hall", o: "EdTech Cameroon", p: "Learning Innovation", a: 600, img: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=600" },
+            { d: "2026-07-15", n: "Financial Conference", c: "Conference", l: "Banking Hall", o: "Finance Council", p: "Investment Strategies", a: 1100, img: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=600" },
+            { d: "2026-08-20", n: "Technology Expo", c: "Conference", l: "Convention Center", o: "Tech Association", p: "Latest Innovations", a: 2000, img: "https://images.unsplash.com/photo-1540575861501-7ce0e220beff?w=600" },
+            { d: "2026-09-10", n: "Marketing Masterclass", c: "Conference", l: "Business Hub", o: "Marketing Guild", p: "Brand Strategies", a: 500, img: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=600" },
+            { d: "2026-10-05", n: "Agricultural Summit", c: "Conference", l: "Trade Center", o: "Agricultural Board", p: "Modern Farming", a: 1300, img: "https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=600" },
+            { d: "2026-10-28", n: "Tourism Conference", c: "Conference", l: "Resort Hotel", o: "Tourism Bureau", p: "Travel Innovation", a: 750, img: "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600" },
+            { d: "2026-11-15", n: "Annual Tech Conference", c: "Conference", l: "Krystal Hotel", o: "Tech Hub Africa", p: "Year-End Tech Review", a: 1800, img: "https://images.unsplash.com/photo-1540575861501-7ce0e220beff?w=600" },
+            { d: "2026-12-08", n: "Industry Summit", c: "Conference", l: "Douala Port", o: "Industrial Board", p: "Trade & Commerce", a: 900, img: "https://images.unsplash.com/photo-1460925895917-adf4198c838f?w=600" },
+            { d: "2026-12-20", n: "End Year Business Forum", c: "Conference", l: "Grand Hotel", o: "Chamber of Commerce", p: "Year Review", a: 650, img: "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=600" },
+
+            // Weddings (7 events distributed throughout the year)
+            { d: "2026-02-14", n: "Valentine Palace Wedding", c: "Wedding", l: "Akwa Palace", o: "Mbang Family", p: "Grand Celebration of Union", a: 600, img: "https://images.unsplash.com/photo-1519741497674-611481863552?w=600" },
+            { d: "2026-04-25", n: "Spring Romance Wedding", c: "Wedding", l: "Japoma Estate", o: "Tandoh Family", p: "Traditional Ceremony", a: 500, img: "https://images.unsplash.com/photo-1510076857177-7470076d4098?w=600" },
+            { d: "2026-06-12", n: "Summer Celebration Wedding", c: "Wedding", l: "Beach Resort", o: "Asaa Dynasty", p: "Beach Reception", a: 700, img: "https://images.unsplash.com/photo-1523438885200-e635ba2c371e?w=600" },
+            { d: "2026-07-20", n: "Grand Highland Wedding", c: "Wedding", l: "Mountain Villa", o: "Ngwi Family", p: "Mountain Celebration", a: 450, img: "https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=600" },
+            { d: "2026-09-05", n: "Autumn Union Wedding", c: "Wedding", l: "Garden Estate", o: "Tita Family", p: "Garden Reception", a: 550, img: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=600" },
+            { d: "2026-10-18", n: "Royal Festival Wedding", c: "Wedding", l: "Palace Grounds", o: "Chiefs Court", p: "Royal Ceremony", a: 1200, img: "https://images.unsplash.com/photo-1519741497674-611481863552?w=600" },
+            { d: "2026-11-20", n: "Royal Sawa Wedding", c: "Wedding", l: "Japoma Estate", o: "Ngando Dynasty", p: "Traditional Sawa Rituals", a: 800, img: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=600" },
+
+            // Workshops (10 events distributed throughout the year)
+            { d: "2026-01-22", n: "Web Development Workshop", c: "Workshop", l: "Tech Center", o: "Coding Academy", p: "HTML, CSS & JavaScript", a: 80, img: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=600" },
+            { d: "2026-02-20", n: "Digital Photography Workshop", c: "Workshop", l: "Art Studio", o: "Photo Club", p: "Professional Photography", a: 60, img: "https://images.unsplash.com/photo-1502920917128-1aa500764cbd?w=600" },
+            { d: "2026-04-10", n: "Digital Marketing Workshop", c: "Workshop", l: "Bonanjo Center", o: "Elite Media Group", p: "Social Media Masterclass", a: 150, img: "https://images.unsplash.com/photo-1515187029135-18ee286d815b?w=600" },
+            { d: "2026-05-18", n: "Entrepreneurship Workshop", c: "Workshop", l: "Business Hub", o: "Start-up Zone", p: "Building Your Business", a: 120, img: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=600" },
+            { d: "2026-06-25", n: "Graphic Design Workshop", c: "Workshop", l: "Creative Studio", o: "Design Academy", p: "UI/UX Design", a: 100, img: "https://images.unsplash.com/photo-1561070791-2526d30994b5?w=600" },
+            { d: "2026-08-08", n: "Data Science Workshop", c: "Workshop", l: "Tech Institute", o: "AI Labs", p: "Machine Learning Basics", a: 90, img: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=600" },
+            { d: "2026-09-22", n: "Content Writing Workshop", c: "Workshop", l: "Media Hub", o: "Writers Guild", p: "Professional Writing", a: 75, img: "https://images.unsplash.com/photo-1552805861-daf49a4a30fd?w=600" },
+            { d: "2026-10-15", n: "SEO & Analytics Workshop", c: "Workshop", l: "Digital Center", o: "Digital Marketing Pro", p: "Search Engine Optimization", a: 110, img: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600" },
+            { d: "2026-11-08", n: "Mobile App Development", c: "Workshop", l: "Tech Park", o: "App Developers", p: "iOS & Android Development", a: 95, img: "https://images.unsplash.com/photo-1512941691920-25bea66a0d51?w=600" },
+            { d: "2026-12-12", n: "Cloud Computing Workshop", c: "Workshop", l: "Cloud Center", o: "Cloud Services", p: "AWS & Azure Basics", a: 85, img: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=600" },
+
+            // Sports (3 events distributed throughout the year)
+            { d: "2026-05-22", n: "Elite City Marathon", c: "Sports", l: "Bonapriso Stadium", o: "Min. of Sports", p: "National Athletics Race", a: 3000, img: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600" },
+            { d: "2026-08-10", n: "International Football Tournament", c: "Sports", l: "Olembe Stadium", o: "FECAFOOT", p: "African Championship Qualifier", a: 25000, img: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600" },
+            { d: "2026-11-30", n: "End Year Sports Festival", c: "Sports", l: "Yaounde Sports Complex", o: "Sports Authority", p: "Multi-Sport Celebration", a: 5000, img: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600" }
+        ];
+
+        const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+
+        function renderCalendar() {
+            const container = document.getElementById('calendar-view');
+            container.innerHTML = ''; 
+            months.forEach((month, mIdx) => {
+                const firstDay = new Date(2026, mIdx, 1).getDay();
+                const daysInMonth = new Date(2026, mIdx + 1, 0).getDate();
+                let html = `<div class="month-card">
+                    <div style="text-align:center; font-weight:bold; color:#004d4d; margin-bottom:10px;">${month} 2026</div>
+                    <div class="days-grid">
+    
+                        <div style="font-size:0.7rem; color:#999;">S</div><div style="font-size:0.7rem; color:#999;">M</div><div style="font-size:0.7rem; color:#999;">T</div><div style="font-size:0.7rem; color:#999;">W</div><div style="font-size:0.7rem; color:#999;">T</div><div style="font-size:0.7rem; color:#999;">F</div><div style="font-size:0.7rem; color:#999;">S</div>`;
+                
+                for (let i = 0; i < firstDay; i++) html += `<div class="day empty"></div>`;
+                
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dateStr = `2026-${String(mIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const ev = events.find(e => e.d === dateStr);
+                    let cls = "day";
+                    let ariaLabel = `${day} ${month} 2026`;
+                    if (ev) {
+                        cls += ` cat-${ev.c.toLowerCase().substring(0,3)}`;
+                        ariaLabel += ` - ${ev.n}`;
+                    }
+                    // We add 'day-btn' for selection and 'data-date' to store the value
+                html += `<div class="${cls} day-btn" id="date-${dateStr}" data-date="${dateStr}" role="button" tabindex="0" aria-label="${ariaLabel}" style="cursor:pointer;">${day}</div>`;
+                }
+                html += `</div></div>`;
+                container.innerHTML += html;
+            });
+        }
+        
+        
+        
+        function init() {
+            renderCalendar();
+            attachCalendarClicks();
+            applyFilters();
+            startCountdown();
+        }
+
+
+        function applyFilters() {
+            const loc = document.getElementById('locSearch').value.toLowerCase();
+            const cat = document.getElementById('catSearch').value;
+            const dateVal = document.getElementById('dateSearch').value;
+            const res = document.getElementById('results-container');
+            res.innerHTML = ""; 
+
+            events.forEach(ev => {
+                const matchesLoc = ev.l.toLowerCase().includes(loc);
+                const matchesCat = (cat === "all" || ev.c === cat);
+                const matchesDate = (dateVal === "" || ev.d === dateVal);
+                const matchesAll = matchesLoc && matchesCat && matchesDate;
+
+                const el = document.getElementById(`date-${ev.d}`);
+                if(el) el.classList.toggle('dimmed', !matchesAll);
+
+                if(matchesAll) {
+                    res.innerHTML += `
+                        <div class="event-detail-card" role="article" aria-label="Event: ${ev.n}">
+                            <div style="flex:2;">
+                                <h3 style="margin:0; color:#004d4d;">${ev.n}</h3>
+                                <p style="margin:5px 0;"><small>📅 <span aria-label="Date">Date: ${ev.d}</span> | 📍 <span aria-label="Location">${ev.l}</span> | 🏷️ <span aria-label="Event type">Type: ${ev.c}</span></small></p>
+                                <p style="margin:0; font-size:0.9rem;"><strong>Purpose:</strong> ${ev.p} <br> <strong>Owner:</strong> ${ev.o} | 👥 <strong>Attendance:</strong> ${ev.a}</p>
+                            </div>
+                            <div style="flex:1; text-align:right;">
+                                <a href="book.html?event=${encodeURIComponent(ev.n)}" aria-label="Book event: ${ev.n}" style="background:#004d4d; color:white; padding:10px 15px; text-decoration:none; border-radius:5px; font-weight:bold;">Book Now</a>
+                            </div>
+                        </div>`;
+                }
+            });
+        }
+
+        function setupCalendarListener() {
+    const grid = document.getElementById('calendar-grid');
+    
+    grid.addEventListener('click', (e) => {
+        // Check if the clicked element is a day
+        const dayElement = e.target.closest('.day');
+        
+        if (dayElement) {
+            const selectedDate = dayElement.getAttribute('data-date');
+            displayEventDetail(selectedDate);
+        }
+    });
+}
+
+function attachCalendarClicks() {
+    const days = document.querySelectorAll('.day-btn');
+    
+    days.forEach(day => {
+        day.addEventListener('click', function() {
+            const selectedDate = this.getAttribute('data-date');
+            
+            // Search the events array for a match
+            const foundEvent = events.find(ev => ev.d === selectedDate);
+            
+            if (foundEvent) {
+                openEventModal(foundEvent);
+            } else {
+                console.log("No event on this date: " + selectedDate);
+            }
+        });
+        
+        // Keyboard accessibility - Enter or Space to trigger
+        day.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                this.click();
+            }
+        });
+    });
+}
+
+function openEventModal(event) {
+    const modal = document.getElementById('calModal');
+    const badgeColor = event.c === 'Wedding' ? '#ff4757' : (event.c === 'Conference' ? '#2f3542' : (event.c === 'Workshop' ? '#2ed573' : '#ffa502'));
+    
+    document.getElementById('modal-data').innerHTML = `
+        <img src="${event.img}" alt="${event.n}" style="width:100%; height:300px; object-fit:cover; border-radius:10px; margin-bottom:20px;">
+        <span style="display:inline-block; padding:5px 15px; border-radius:20px; font-size:0.75rem; color:white; margin-bottom:12px; font-weight:bold; text-transform:uppercase; background:${badgeColor};">${event.c}</span>
+        <h2 style="color:#004d4d; margin:15px 0 10px 0;">${event.n}</h2>
+        <p style="margin:8px 0; font-size:0.95rem;"><strong>📅 Date:</strong> ${event.d}</p>
+        <p style="margin:8px 0; font-size:0.95rem;"><strong>📍 Location:</strong> ${event.l}</p>
+        <p style="margin:8px 0; font-size:0.95rem;"><strong>👤 Organizer:</strong> ${event.o}</p>
+        <p style="margin:8px 0; font-size:0.95rem;"><strong>👥 Expected Attendance:</strong> ${event.a} people</p>
+        <p style="margin:15px 0; font-size:0.95rem; line-height:1.6; color:#555;">${event.p}</p>
+        <div style="margin-top:20px; display:flex; gap:10px;">
+            <a href="book.html?event=${encodeURIComponent(event.n)}" class="btn" style="flex:1; text-align:center; background:#004d4d; color:white; padding:12px; text-decoration:none; border-radius:5px; font-weight:bold;">Book This Event</a>
+            <button onclick="closeModal()" class="btn" style="flex:1; background:#333;">Close</button>
+        </div>
+    `;
+    
+    modal.style.display = "block";
+}
+
+function closeModal() {
+    const modal = document.getElementById('calModal');
+    modal.style.display = "none";
+}
+
+window.onclick = function(event) {
+    const modal = document.getElementById('calModal');
+    if (event.target == modal) {
+        modal.style.display = "none";
+    }
+}
+
+
+
+function displayEventDetail(date) {
+    const foundEvent = events.find(ev => ev.date === date);
+    if (foundEvent) {
+        alert(`Event: ${foundEvent.name} at ${foundEvent.loc}`);
+    } else {
+        console.log("No event on " + date);
+    }
+}
+
+        function startCountdown() {
+            setInterval(() => {
+                const now = new Date().getTime();
+                const upcoming = events.map(e => ({...e, t: new Date(e.d).getTime()}))
+                                       .filter(e => e.t > now)
+                                       .sort((a,b) => a.t - b.t)[0];
+                if(upcoming) {
+                    const diff = upcoming.t - now;
+                    document.getElementById('next-event-title').innerText = `Next Event: ${upcoming.n}`;
+                    document.getElementById('days').innerText = Math.floor(diff/(1000*60*60*24)).toString().padStart(2,'0');
+                    document.getElementById('hours').innerText = Math.floor((diff%(1000*60*60*24))/(1000*60*60)).toString().padStart(2,'0');
+                    document.getElementById('minutes').innerText = Math.floor((diff%(1000*60*60))/(1000*60)).toString().padStart(2,'0');
+                    document.getElementById('seconds').innerText = Math.floor((diff%(1000*60))/1000).toString().padStart(2,'0');
+                }
+            }, 1000);
+        }
+        window.onload = init;
+    </script>
+</body>
+</html>

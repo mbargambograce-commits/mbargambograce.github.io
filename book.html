@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Book Your Event | ELITEEVENTS</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .booking-wrapper {
+            max-width: 650px;
+            margin: 50px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            border-top: 8px solid var(--accent);
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 8px; color: var(--primary); font-size: 0.9rem; }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-family: inherit;
+        }
+        .price-summary {
+            background: #fdf9ec;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 25px;
+            border: 1px dashed var(--accent);
+        }
+        .total-amount { color: var(--primary); font-size: 1.8rem; font-weight: 700; }
+        
+        #success-screen {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            animation: fadeIn 0.5s ease;
+        }
+        .success-icon { font-size: 4rem; color: #2ed573; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="logo">ELITEEVENTS</div>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="calendar.html">Calendar</a></li>
+            <li><a href="details.html">Details</a></li>
+            <li><a href="book.html">Book</a></li>
+            <li><a href="contact.html">Contact</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <div class="booking-wrapper" id="booking-container">
+            <h2 style="text-align:center; color: var(--primary); margin-bottom: 30px;">Event Reservation</h2>
+            
+            <form id="eliteBookingForm">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="fullName" placeholder="Enter your full name" required>
+                </div>
+                
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="tel" id="phone" placeholder="+237 ..." required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="email" placeholder="example@mail.com" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Event Category</label>
+                    <select id="eventCategory" onchange="updateEventOptions()" required>
+                        <option value="">-- Select Category --</option>
+                        <option value="Conference">Conferences</option>
+                        <option value="Wedding">Weddings</option>
+                        <option value="Workshop">Workshops</option>
+                        <option value="Sports">Sports</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Select Specific Event</label>
+                    <select id="eventType" onchange="calculateTotal()" required>
+                        <option value="">-- Choose an event --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Number of Attendees</label>
+                    <input type="number" id="attendees" min="1" value="10" oninput="calculateTotal()" required>
+                </div>
+
+                <div class="price-summary">
+                    <p style="margin:0; font-size: 0.9rem; color: #666;">Estimated Total Cost</p>
+                    <div class="total-amount" id="displayPrice">0 CFA</div>
+                </div>
+
+                <button type="submit" class="btn" style="width:100%; margin-top: 30px; font-size: 1.1rem;">Confirm My Booking</button>
+            </form>
+
+            <div id="success-screen">
+                <div class="success-icon">✓</div>
+                <h2 style="color: var(--primary);">Booking Confirmed!</h2>
+                <p>Thank you for choosing <strong>ELITEEVENTS</strong>. We have received your request for a <span id="conf-type"></span>. Our team in Akwa, Douala will contact you at <span id="conf-phone"></span> within 24 hours.</p>
+                <br>
+                <a href="index.html" class="btn">Return to Home</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Events data synced with calendar
+        const allEvents = [
+            // Conferences
+            { d: "2026-01-15", n: "Tech Strategy Conference", c: "Conference", l: "Krystal Hotel", o: "African Tech Hub", p: "Annual IT & AI Summit", a: 1500, pricePerPerson: 8000, baseFee: 300000 },
+            { d: "2026-02-08", n: "Business Networking Summit", c: "Conference", l: "Hilton Douala", o: "Business Forum", p: "Professional Development", a: 800, pricePerPerson: 7000, baseFee: 250000 },
+            { d: "2026-03-05", n: "Digital Innovation Conference", c: "Conference", l: "GICAM Hall", o: "Tech Innovation Hub", p: "Digital Transformation", a: 1200, pricePerPerson: 8000, baseFee: 300000 },
+            { d: "2026-03-25", n: "Corporate Leadership Summit", c: "Conference", l: "Yaoundé Palace", o: "Leadership Institute", p: "Executive Coaching", a: 450, pricePerPerson: 9000, baseFee: 350000 },
+            { d: "2026-04-18", n: "Environmental Conference", c: "Conference", l: "Green Center", o: "Eco Ministry", p: "Climate Action", a: 950, pricePerPerson: 6000, baseFee: 200000 },
+            { d: "2026-05-12", n: "Healthcare Summit", c: "Conference", l: "Medical Plaza", o: "Health Association", p: "Medical Innovation", a: 700, pricePerPerson: 10000, baseFee: 400000 },
+            { d: "2026-06-08", n: "Educational Forum", c: "Conference", l: "University Hall", o: "EdTech Cameroon", p: "Learning Innovation", a: 600, pricePerPerson: 5000, baseFee: 150000 },
+            { d: "2026-07-15", n: "Financial Conference", c: "Conference", l: "Banking Hall", o: "Finance Council", p: "Investment Strategies", a: 1100, pricePerPerson: 12000, baseFee: 500000 },
+            { d: "2026-08-20", n: "Technology Expo", c: "Conference", l: "Convention Center", o: "Tech Association", p: "Latest Innovations", a: 2000, pricePerPerson: 10000, baseFee: 400000 },
+            { d: "2026-09-10", n: "Marketing Masterclass", c: "Conference", l: "Business Hub", o: "Marketing Guild", p: "Brand Strategies", a: 500, pricePerPerson: 7000, baseFee: 250000 },
+            { d: "2026-10-05", n: "Agricultural Summit", c: "Conference", l: "Trade Center", o: "Agricultural Board", p: "Modern Farming", a: 1300, pricePerPerson: 6000, baseFee: 200000 },
+            { d: "2026-10-28", n: "Tourism Conference", c: "Conference", l: "Resort Hotel", o: "Tourism Bureau", p: "Travel Innovation", a: 750, pricePerPerson: 8000, baseFee: 300000 },
+            { d: "2026-11-15", n: "Annual Tech Conference", c: "Conference", l: "Krystal Hotel", o: "Tech Hub Africa", p: "Year-End Tech Review", a: 1800, pricePerPerson: 10000, baseFee: 400000 },
+            { d: "2026-12-08", n: "Industry Summit", c: "Conference", l: "Douala Port", o: "Industrial Board", p: "Trade & Commerce", a: 900, pricePerPerson: 7000, baseFee: 300000 },
+            { d: "2026-12-20", n: "End Year Business Forum", c: "Conference", l: "Grand Hotel", o: "Chamber of Commerce", p: "Year Review", a: 650, pricePerPerson: 6000, baseFee: 250000 },
+            
+            // Weddings
+            { d: "2026-02-14", n: "Valentine Palace Wedding", c: "Wedding", l: "Akwa Palace", o: "Mbang Family", p: "Grand Celebration of Union", a: 600, pricePerPerson: 15000, baseFee: 750000 },
+            { d: "2026-04-25", n: "Spring Romance Wedding", c: "Wedding", l: "Japoma Estate", o: "Tandoh Family", p: "Traditional Ceremony", a: 500, pricePerPerson: 12000, baseFee: 600000 },
+            { d: "2026-06-12", n: "Summer Celebration Wedding", c: "Wedding", l: "Beach Resort", o: "Asaa Dynasty", p: "Beach Reception", a: 700, pricePerPerson: 15000, baseFee: 750000 },
+            { d: "2026-07-20", n: "Grand Highland Wedding", c: "Wedding", l: "Mountain Villa", o: "Ngwi Family", p: "Mountain Celebration", a: 450, pricePerPerson: 10000, baseFee: 500000 },
+            { d: "2026-09-05", n: "Autumn Union Wedding", c: "Wedding", l: "Garden Estate", o: "Tita Family", p: "Garden Reception", a: 550, pricePerPerson: 12000, baseFee: 600000 },
+            { d: "2026-10-18", n: "Royal Festival Wedding", c: "Wedding", l: "Palace Grounds", o: "Chiefs Court", p: "Royal Ceremony", a: 1200, pricePerPerson: 20000, baseFee: 1000000 },
+            { d: "2026-11-20", n: "Royal Sawa Wedding", c: "Wedding", l: "Japoma Estate", o: "Ngando Dynasty", p: "Traditional Sawa Rituals", a: 800, pricePerPerson: 15000, baseFee: 750000 },
+            
+            // Workshops
+            { d: "2026-01-22", n: "Web Development Workshop", c: "Workshop", l: "Tech Center", o: "Coding Academy", p: "HTML, CSS & JavaScript", a: 80, pricePerPerson: 5000, baseFee: 100000 },
+            { d: "2026-02-20", n: "Digital Photography Workshop", c: "Workshop", l: "Art Studio", o: "Photo Club", p: "Professional Photography", a: 60, pricePerPerson: 4000, baseFee: 80000 },
+            { d: "2026-04-10", n: "Digital Marketing Workshop", c: "Workshop", l: "Bonanjo Center", o: "Elite Media Group", p: "Social Media Masterclass", a: 150, pricePerPerson: 6000, baseFee: 150000 },
+            { d: "2026-05-18", n: "Entrepreneurship Workshop", c: "Workshop", l: "Business Hub", o: "Start-up Zone", p: "Building Your Business", a: 120, pricePerPerson: 5000, baseFee: 120000 },
+            { d: "2026-06-25", n: "Graphic Design Workshop", c: "Workshop", l: "Creative Studio", o: "Design Academy", p: "UI/UX Design", a: 100, pricePerPerson: 5500, baseFee: 130000 },
+            { d: "2026-08-08", n: "Data Science Workshop", c: "Workshop", l: "Tech Institute", o: "AI Labs", p: "Machine Learning Basics", a: 90, pricePerPerson: 7000, baseFee: 200000 },
+            { d: "2026-09-22", n: "Content Writing Workshop", c: "Workshop", l: "Media Hub", o: "Writers Guild", p: "Professional Writing", a: 75, pricePerPerson: 4500, baseFee: 100000 },
+            { d: "2026-10-15", n: "SEO & Analytics Workshop", c: "Workshop", l: "Digital Center", o: "Digital Marketing Pro", p: "Search Engine Optimization", a: 110, pricePerPerson: 6000, baseFee: 150000 },
+            { d: "2026-11-08", n: "Mobile App Development", c: "Workshop", l: "Tech Park", o: "App Developers", p: "iOS & Android Development", a: 95, pricePerPerson: 8000, baseFee: 250000 },
+            { d: "2026-12-12", n: "Cloud Computing Workshop", c: "Workshop", l: "Cloud Center", o: "Cloud Services", p: "AWS & Azure Basics", a: 85, pricePerPerson: 7000, baseFee: 200000 },
+            
+            // Sports
+            { d: "2026-05-22", n: "Elite City Marathon", c: "Sports", l: "Bonapriso Stadium", o: "Min. of Sports", p: "National Athletics Race", a: 3000, pricePerPerson: 5000, baseFee: 200000 },
+            { d: "2026-08-10", n: "International Football Tournament", c: "Sports", l: "Olembe Stadium", o: "FECAFOOT", p: "African Championship Qualifier", a: 25000, pricePerPerson: 3000, baseFee: 300000 },
+            { d: "2026-11-30", n: "End Year Sports Festival", c: "Sports", l: "Yaounde Sports Complex", o: "Sports Authority", p: "Multi-Sport Celebration", a: 5000, pricePerPerson: 4000, baseFee: 250000 }
+        ];
+
+        function updateEventOptions() {
+            const category = document.getElementById('eventCategory').value;
+            const eventSelect = document.getElementById('eventType');
+            eventSelect.innerHTML = '<option value="">-- Choose an event --</option>';
+            
+            if (category) {
+                const filteredEvents = allEvents.filter(e => e.c === category);
+                filteredEvents.forEach((event, index) => {
+                    const option = document.createElement('option');
+                    option.value = index + '-' + category;
+                    option.textContent = `${event.n} (${event.d}) - ${event.l}`;
+                    option.setAttribute('data-price', event.pricePerPerson);
+                    option.setAttribute('data-base', event.baseFee);
+                    eventSelect.appendChild(option);
+                });
+            }
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            const eventSelect = document.getElementById('eventType');
+            if (!eventSelect.value) {
+                document.getElementById('displayPrice').innerText = '0 CFA';
+                return;
+            }
+
+            const pricePerPerson = parseInt(eventSelect.selectedOptions[0].getAttribute('data-price')) || 0;
+            const baseFee = parseInt(eventSelect.selectedOptions[0].getAttribute('data-base')) || 0;
+            const attendees = parseInt(document.getElementById('attendees').value) || 0;
+
+            const total = baseFee + (pricePerPerson * attendees);
+            document.getElementById('displayPrice').innerText = total.toLocaleString() + " CFA";
+        }
+
+        // Get event parameter from URL if coming from home/calendar page
+        function getEventFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            const eventName = params.get('event');
+            if (eventName) {
+                const event = allEvents.find(e => e.n === eventName);
+                if (event) {
+                    document.getElementById('eventCategory').value = event.c;
+                    updateEventOptions();
+                    // Select the matching event
+                    const eventSelect = document.getElementById('eventType');
+                    for (let i = 0; i < eventSelect.options.length; i++) {
+                        if (eventSelect.options[i].textContent.includes(event.n)) {
+                            eventSelect.selectedIndex = i;
+                            calculateTotal();
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        document.getElementById('eliteBookingForm').onsubmit = function(e) {
+            e.preventDefault();
+            
+            const eventSelect = document.getElementById('eventType');
+            const [eventIndex, category] = eventSelect.value.split('-');
+            const selectedEvent = allEvents.filter(e => e.c === category)[parseInt(eventIndex)];
+            
+            const phone = document.getElementById('phone').value;
+            const eventName = selectedEvent.n;
+
+            document.getElementById('conf-type').innerText = eventName;
+            document.getElementById('conf-phone').innerText = phone;
+
+            document.getElementById('eliteBookingForm').style.display = 'none';
+            document.getElementById('success-screen').style.display = 'block';
+            document.querySelector('.booking-wrapper').style.borderColor = "#2ed573";
+        };
+
+        window.onload = function() {
+            getEventFromURL();
+            calculateTotal();
+        };
+    </script>
+</body>
+</html>
+
